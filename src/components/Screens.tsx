@@ -797,6 +797,9 @@ export function QuestionScreen({
   secondsLeft,
   timerSeconds = 10,
   selectedOption,
+  eliminatedOptions = [],
+  lifelineLeft = 0,
+  onUseLifeline,
   onSelectOption,
   onRequestExit,
   showExitDialog = false,
@@ -819,6 +822,9 @@ export function QuestionScreen({
   secondsLeft: number;
   timerSeconds?: TimerOption;
   selectedOption: number | null;
+  eliminatedOptions?: number[];
+  lifelineLeft?: number;
+  onUseLifeline?: () => void;
   onSelectOption?: (idx: number) => void;
   onRequestExit?: () => void;
   showExitDialog?: boolean;
@@ -863,15 +869,37 @@ export function QuestionScreen({
           />
         </div>
 
-        {/* Center: Timer + Kata Slang Besar */}
+        {/* Center: Timer + Bantuan 50:50 + Kata Slang Besar */}
         <div className="my-2 flex flex-col items-center">
-          {timerSeconds === 0 ? (
-            <div className="inline-flex items-center gap-1.5 rounded-full border-2 border-[#1F1B2E] bg-[#FFE082] px-3.5 py-1.5 text-xs font-extrabold text-[#1F1B2E]">
-              <span>Mode Santai • Tanpa Timer</span>
-            </div>
-          ) : (
-            <CircularTimer secondsLeft={secondsLeft} totalSeconds={timerSeconds} />
-          )}
+          <div className="flex w-full items-center justify-center gap-3">
+            {timerSeconds === 0 ? (
+              <div className="inline-flex items-center gap-1.5 rounded-full border-2 border-[#1F1B2E] bg-[#FFE082] px-3.5 py-1.5 text-xs font-extrabold text-[#1F1B2E]">
+                <span>Mode Santai • Tanpa Timer</span>
+              </div>
+            ) : (
+              <CircularTimer secondsLeft={secondsLeft} totalSeconds={timerSeconds} />
+            )}
+
+            {onUseLifeline && (
+              <button
+                type="button"
+                onClick={onUseLifeline}
+                disabled={lifelineLeft <= 0 || eliminatedOptions.length > 0 || selectedOption !== null}
+                aria-label={`Gunakan bantuan 50:50, tersisa ${lifelineLeft}`}
+                className={[
+                  'font-display inline-flex min-h-[48px] items-center gap-1.5 rounded-full border-2 px-3.5 text-xs font-bold transition-all',
+                  lifelineLeft > 0 && eliminatedOptions.length === 0 && selectedOption === null
+                    ? 'cursor-pointer border-[#1F1B2E] bg-[#FFE082] text-[#1F1B2E] shadow-[0_3px_0_#1F1B2E] hover:brightness-105 active:translate-y-[2px] active:shadow-none'
+                    : 'cursor-not-allowed border-[#C9C0AE] bg-[#EFE8D8] text-[#6B6378]',
+                ].join(' ')}
+              >
+                <span>50:50</span>
+                <span className="rounded-full bg-[#1F1B2E] px-1.5 py-0.5 text-[10px] text-white">
+                  {lifelineLeft}×
+                </span>
+              </button>
+            )}
+          </div>
           <GameCard className="animate-card-flip mt-3 w-full bg-white text-center">
             <span
               className={[
@@ -891,8 +919,11 @@ export function QuestionScreen({
         {/* Bottom: 4 Tombol Jawaban Bertumpuk */}
         <div className="flex flex-col gap-2.5">
           {question.options.map((opt, idx) => {
+            const isEliminated = eliminatedOptions.includes(idx);
             let state: ButtonState = 'normal';
-            if (selectedOption !== null) {
+            if (isEliminated) {
+              state = 'nonaktif';
+            } else if (selectedOption !== null) {
               state = idx === selectedOption ? 'dipilih' : 'nonaktif';
             }
             return (

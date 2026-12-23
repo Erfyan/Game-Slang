@@ -61,6 +61,9 @@ export default function App() {
   const [p2Score, setP2Score] = useState(0);
   const [p1Streak, setP1Streak] = useState(0);
   const [p2Streak, setP2Streak] = useState(0);
+  const [p1LifelineLeft, setP1LifelineLeft] = useState(1);
+  const [p2LifelineLeft, setP2LifelineLeft] = useState(1);
+  const [eliminatedOptions, setEliminatedOptions] = useState<number[]>([]);
   const [lastPointsEarned, setLastPointsEarned] = useState(100);
   const [lastSpeedBonus, setLastSpeedBonus] = useState(0);
   const [lastStreakBonus, setLastStreakBonus] = useState(0);
@@ -130,6 +133,9 @@ export default function App() {
     setP2Score(0);
     setP1Streak(0);
     setP2Streak(0);
+    setP1LifelineLeft(1);
+    setP2LifelineLeft(1);
+    setEliminatedOptions([]);
     setLastPointsEarned(0);
     setLastSpeedBonus(0);
     setLastStreakBonus(0);
@@ -154,6 +160,9 @@ export default function App() {
     setP2Score(0);
     setP1Streak(0);
     setP2Streak(0);
+    setP1LifelineLeft(1);
+    setP2LifelineLeft(1);
+    setEliminatedOptions([]);
     setLastPointsEarned(0);
     setLastSpeedBonus(0);
     setLastStreakBonus(0);
@@ -175,13 +184,32 @@ export default function App() {
     setPhase('setup');
   };
 
+  const handleUseLifeline = () => {
+    if (selectedOption !== null || eliminatedOptions.length > 0) return;
+    const isP1 = currentQuestion.targetPlayer === 'p1';
+    const remaining = isP1 ? p1LifelineLeft : p2LifelineLeft;
+    if (remaining <= 0) return;
+
+    const wrongIndices = [0, 1, 2, 3].filter((idx) => idx !== currentQuestion.correctIndex);
+    // Pick 2 random wrong indices to eliminate
+    for (let i = wrongIndices.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [wrongIndices[i], wrongIndices[j]] = [wrongIndices[j], wrongIndices[i]];
+    }
+    playPop(soundEnabled);
+    setEliminatedOptions(wrongIndices.slice(0, 2));
+    if (isP1) setP1LifelineLeft((n) => n - 1);
+    else setP2LifelineLeft((n) => n - 1);
+  };
+
   const handleSelectOption = (optionIdx: number) => {
-    if (selectedOption !== null) return;
+    if (selectedOption !== null || eliminatedOptions.includes(optionIdx)) return;
     playClick(soundEnabled);
     setSelectedOption(optionIdx);
 
     const isCorrect = optionIdx === currentQuestion.correctIndex;
     const capturedSeconds = secondsLeft;
+    const usedLifeline = eliminatedOptions.length > 0;
 
     window.setTimeout(() => {
       if (isCorrect) {
@@ -196,7 +224,8 @@ export default function App() {
                 : 0
             : 0;
         const streakBonus = nextStreak >= 2 ? Math.min(50, (nextStreak - 1) * 25) : 0;
-        const earned = 100 + speedBonus + streakBonus;
+        const basePoints = usedLifeline ? 70 : 100;
+        const earned = basePoints + speedBonus + streakBonus;
 
         if (isP1) {
           setP1Streak(nextStreak);
@@ -237,6 +266,7 @@ export default function App() {
         setQuestionIndex((prev) => prev + 1);
         setSecondsLeft(timerSeconds);
         setSelectedOption(null);
+        setEliminatedOptions([]);
         setPhase('pass');
         return;
       }
@@ -249,6 +279,7 @@ export default function App() {
     setQuestionIndex((prev) => prev + 1);
     setSecondsLeft(timerSeconds);
     setSelectedOption(null);
+    setEliminatedOptions([]);
     setPhase('pass');
   };
 
@@ -315,6 +346,7 @@ export default function App() {
             playTurnReady(soundEnabled);
             setSecondsLeft(timerSeconds);
             setSelectedOption(null);
+            setEliminatedOptions([]);
             setPhase('question');
           }}
           onRequestExit={() => {
@@ -348,6 +380,9 @@ export default function App() {
           secondsLeft={secondsLeft}
           timerSeconds={timerSeconds}
           selectedOption={selectedOption}
+          eliminatedOptions={eliminatedOptions}
+          lifelineLeft={currentQuestion.targetPlayer === 'p1' ? p1LifelineLeft : p2LifelineLeft}
+          onUseLifeline={handleUseLifeline}
           onSelectOption={handleSelectOption}
           onRequestExit={() => {
             playClick(soundEnabled);
