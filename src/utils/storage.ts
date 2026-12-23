@@ -13,6 +13,8 @@ export type TimerOption = 10 | 15 | 0;
 
 export interface PersistedState {
   soundEnabled: boolean;
+  bgmEnabled: boolean;
+  hapticsEnabled: boolean;
   timerSeconds: TimerOption;
   difficulty: DifficultyLevel;
   profiles: Partial<Record<GameMode, PlayerProfile>>;
@@ -38,6 +40,8 @@ const DEFAULT_PROFILES: Record<GameMode, PlayerProfile> = {
 
 const DEFAULT_STATE: PersistedState = {
   soundEnabled: true,
+  bgmEnabled: true,
+  hapticsEnabled: true,
   timerSeconds: 10,
   difficulty: 'normal',
   profiles: {},
@@ -62,6 +66,8 @@ export function loadPersistedState(): PersistedState {
         : 'normal';
     return {
       soundEnabled: typeof parsed.soundEnabled === 'boolean' ? parsed.soundEnabled : true,
+      bgmEnabled: typeof parsed.bgmEnabled === 'boolean' ? parsed.bgmEnabled : true,
+      hapticsEnabled: typeof parsed.hapticsEnabled === 'boolean' ? parsed.hapticsEnabled : true,
       timerSeconds,
       difficulty,
       profiles: parsed.profiles && typeof parsed.profiles === 'object' ? parsed.profiles : {},
@@ -91,6 +97,18 @@ export function getProfileForMode(state: PersistedState, mode: GameMode): Player
 
 export function saveSoundPreference(soundEnabled: boolean): PersistedState {
   const next = { ...loadPersistedState(), soundEnabled };
+  savePersistedState(next);
+  return next;
+}
+
+export function saveBgmPreference(bgmEnabled: boolean): PersistedState {
+  const next = { ...loadPersistedState(), bgmEnabled };
+  savePersistedState(next);
+  return next;
+}
+
+export function saveHapticsPreference(hapticsEnabled: boolean): PersistedState {
+  const next = { ...loadPersistedState(), hapticsEnabled };
   savePersistedState(next);
   return next;
 }

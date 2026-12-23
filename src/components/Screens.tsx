@@ -71,26 +71,48 @@ export function HomeScreen({
   onSelectMode,
   onStart,
   soundEnabled: controlledSound,
+  bgmEnabled: controlledBgm,
+  hapticsEnabled: controlledHaptics,
   onToggleSound,
+  onToggleBgm,
+  onToggleHaptics,
   initialSheet = null,
   learnedWordIds = [],
 }: {
   onSelectMode?: (mode: GameMode) => void;
   onStart?: () => void;
   soundEnabled?: boolean;
+  bgmEnabled?: boolean;
+  hapticsEnabled?: boolean;
   onToggleSound?: () => void;
-  initialSheet?: 'how-to' | 'dictionary' | null;
+  onToggleBgm?: () => void;
+  onToggleHaptics?: () => void;
+  initialSheet?: 'how-to' | 'dictionary' | 'audio' | null;
   learnedWordIds?: number[];
 }) {
   const [localSound, setLocalSound] = useState(true);
-  const [activeSheet, setActiveSheet] = useState<'how-to' | 'dictionary' | null>(initialSheet);
+  const [localBgm, setLocalBgm] = useState(true);
+  const [localHaptics, setLocalHaptics] = useState(true);
+  const [activeSheet, setActiveSheet] = useState<'how-to' | 'dictionary' | 'audio' | null>(initialSheet);
   const [dictFilter, setDictFilter] = useState<'all' | '90s' | 'kekinian'>('all');
   const [dictSearch, setDictSearch] = useState('');
 
   const isSoundOn = controlledSound ?? localSound;
+  const isBgmOn = controlledBgm ?? localBgm;
+  const isHapticsOn = controlledHaptics ?? localHaptics;
+  const isAnyAudioOn = isSoundOn || isBgmOn;
+
   const handleToggleSound = () => {
     if (onToggleSound) onToggleSound();
     else setLocalSound((s) => !s);
+  };
+  const handleToggleBgm = () => {
+    if (onToggleBgm) onToggleBgm();
+    else setLocalBgm((b) => !b);
+  };
+  const handleToggleHaptics = () => {
+    if (onToggleHaptics) onToggleHaptics();
+    else setLocalHaptics((h) => !h);
   };
 
   const handlePickMode = (mode: GameMode) => {
@@ -116,16 +138,18 @@ export function HomeScreen({
   return (
     <PhoneFrame bgClass="bg-[#FFF6E5]">
       <div className="flex flex-1 flex-col justify-between p-5">
-        {/* Atas: Tombol suara + BrandLogo + Tagline pill putih */}
+        {/* Atas: Tombol Audio & Getar + BrandLogo + Tagline pill putih */}
         <div className="relative flex flex-col items-center pt-1 text-center">
           <button
             type="button"
-            onClick={handleToggleSound}
-            aria-label={isSoundOn ? 'Matikan suara' : 'Nyalakan suara'}
-            aria-pressed={isSoundOn}
+            onClick={() => {
+              playClick(isSoundOn);
+              setActiveSheet('audio');
+            }}
+            aria-label="Pengaturan Audio dan Getar"
             className="absolute top-0 right-0 flex min-h-[48px] min-w-[48px] cursor-pointer items-center justify-center rounded-2xl border-2 border-[#1F1B2E] bg-white text-[#1F1B2E] shadow-[0_3px_0_#1F1B2E] transition-all active:translate-y-[2px] active:shadow-none"
           >
-            {isSoundOn ? <SoundOnIcon className="h-5 w-5" /> : <SoundOffIcon className="h-5 w-5" />}
+            {isAnyAudioOn ? <SoundOnIcon className="h-5 w-5" /> : <SoundOffIcon className="h-5 w-5" />}
           </button>
 
           <div className="inline-flex items-center gap-2 rounded-full border-2 border-[#1F1B2E] bg-[#FFE082] px-3.5 py-1 shadow-[0_2px_0_#1F1B2E]">
@@ -230,6 +254,96 @@ export function HomeScreen({
           </button>
         </div>
       </div>
+
+      {/* Bottom Sheet: Audio & Getar */}
+      {activeSheet === 'audio' && (
+        <div
+          className="fixed inset-0 z-30 flex items-end justify-center bg-[#1F1B2E]/55 backdrop-blur-[2px]"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="audio-title"
+        >
+          <div className="animate-card-flip w-full max-w-[480px] rounded-t-[24px] border-t-2 border-[#1F1B2E] bg-[#FFF6E5] p-6">
+            <div className="mb-4 flex items-center justify-between">
+              <h2 id="audio-title" className="font-display text-2xl font-bold text-[#1F1B2E]">
+                Audio &amp; Getar
+              </h2>
+              <button
+                type="button"
+                onClick={() => {
+                  playClick(isSoundOn);
+                  setActiveSheet(null);
+                }}
+                aria-label="Tutup Pengaturan Audio"
+                className="flex min-h-[48px] min-w-[48px] cursor-pointer items-center justify-center rounded-2xl border-2 border-[#1F1B2E] bg-white text-[#1F1B2E]"
+              >
+                <CrossIcon className="h-5 w-5" />
+              </button>
+            </div>
+
+            <div className="space-y-3">
+              {[
+                {
+                  label: 'Musik Latar (BGM)',
+                  desc: 'Melodi retro 90-an selama bermain',
+                  enabled: isBgmOn,
+                  onToggle: handleToggleBgm,
+                },
+                {
+                  label: 'Efek Suara (SFX)',
+                  desc: 'Klik tombol, detak timer, & hasil jawaban',
+                  enabled: isSoundOn,
+                  onToggle: handleToggleSound,
+                },
+                {
+                  label: 'Getar (Haptic)',
+                  desc: 'Getaran singkat saat tap & detik kritis di HP',
+                  enabled: isHapticsOn,
+                  onToggle: handleToggleHaptics,
+                },
+              ].map((item) => (
+                <div
+                  key={item.label}
+                  className="flex items-center justify-between gap-3 rounded-[16px] border-2 border-[#1F1B2E] bg-white p-3.5"
+                >
+                  <div>
+                    <div className="font-display text-base font-bold text-[#1F1B2E]">
+                      {item.label}
+                    </div>
+                    <p className="text-xs font-semibold text-[#4A4358]">{item.desc}</p>
+                  </div>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={item.enabled}
+                    onClick={item.onToggle}
+                    className={[
+                      'font-display min-h-[40px] min-w-[72px] cursor-pointer rounded-xl border-2 border-[#1F1B2E] px-3 text-xs font-bold transition-all',
+                      item.enabled
+                        ? 'bg-[#1E7F4F] text-white shadow-[0_2px_0_#1F1B2E]'
+                        : 'bg-[#EFE8D8] text-[#6B6378]',
+                    ].join(' ')}
+                  >
+                    {item.enabled ? 'Aktif' : 'Mati'}
+                  </button>
+                </div>
+              ))}
+            </div>
+
+            <div className="mt-5">
+              <PrimaryButton
+                variant="p1"
+                onClick={() => {
+                  playClick(isSoundOn);
+                  setActiveSheet(null);
+                }}
+              >
+                Simpan
+              </PrimaryButton>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Bottom Sheet: Cara Main */}
       {activeSheet === 'how-to' && (

@@ -7,6 +7,11 @@ import {
   SlangQuestion,
 } from './data/slangData';
 import {
+  hapticCorrect,
+  hapticTap,
+  hapticUrgent,
+  hapticWinner,
+  hapticWrong,
   initAudioLifecycle,
   playClick,
   playCorrect,
@@ -24,7 +29,9 @@ import {
   loadPersistedState,
   markWordLearned,
   recordMatchResult,
+  saveBgmPreference,
   saveDifficultyPreference,
+  saveHapticsPreference,
   saveProfileForMode,
   saveSoundPreference,
   saveTimerPreference,
@@ -47,8 +54,10 @@ export default function App() {
   const [persisted, setPersisted] = useState(() => loadPersistedState());
   const [gameMode, setGameMode] = useState<GameMode>('genz-vs-milenial');
   const [soundEnabled, setSoundEnabled] = useState(() => loadPersistedState().soundEnabled);
-  const soundEnabledRef = useRef(soundEnabled);
-  soundEnabledRef.current = soundEnabled;
+  const [bgmEnabled, setBgmEnabled] = useState(() => loadPersistedState().bgmEnabled);
+  const [hapticsEnabled, setHapticsEnabled] = useState(() => loadPersistedState().hapticsEnabled);
+  const bgmEnabledRef = useRef(bgmEnabled);
+  bgmEnabledRef.current = bgmEnabled;
   const [timerSeconds, setTimerSeconds] = useState<TimerOption>(() => loadPersistedState().timerSeconds);
   const [difficulty, setDifficulty] = useState<DifficultyLevel>(() => loadPersistedState().difficulty);
   const [phase, setPhase] = useState<GamePhase>('home');
@@ -78,15 +87,15 @@ export default function App() {
   const currentQuestion = activeQuestions[questionIndex];
   const isTiebreaker = questionIndex >= 10;
 
-  // Unlock Web Audio on first user gesture and sync retro BGM with soundEnabled
+  // Unlock Web Audio on first user gesture and sync retro BGM with bgmEnabled
   useEffect(() => {
-    const cleanup = initAudioLifecycle(() => soundEnabledRef.current);
+    const cleanup = initAudioLifecycle(() => bgmEnabledRef.current);
     return cleanup;
   }, []);
 
   useEffect(() => {
-    syncBgm(soundEnabled);
-  }, [soundEnabled]);
+    syncBgm(bgmEnabled);
+  }, [bgmEnabled]);
 
   // Countdown timer during Question phase (disabled when timerSeconds === 0; pauses when exit dialog is open or option selected)
   useEffect(() => {
@@ -101,6 +110,7 @@ export default function App() {
 
     if (secondsLeft <= 0) {
       playTimeout(soundEnabled);
+      hapticWrong(hapticsEnabled);
       if (currentQuestion.targetPlayer === 'p1') setP1Streak(0);
       else setP2Streak(0);
       setLastPointsEarned(0);
@@ -114,6 +124,7 @@ export default function App() {
 
     if (secondsLeft <= 3) {
       playTickUrgent(soundEnabled);
+      hapticUrgent(hapticsEnabled);
     } else {
       playTickNormal(soundEnabled);
     }
@@ -123,7 +134,7 @@ export default function App() {
     }, 1000);
 
     return () => window.clearTimeout(timer);
-  }, [phase, timerSeconds, secondsLeft, showExitDialog, selectedOption, soundEnabled]);
+  }, [phase, timerSeconds, secondsLeft, showExitDialog, selectedOption, soundEnabled, hapticsEnabled]);
 
   const resetToHome = () => {
     playClick(soundEnabled);
@@ -205,6 +216,7 @@ export default function App() {
   const handleSelectOption = (optionIdx: number) => {
     if (selectedOption !== null || eliminatedOptions.includes(optionIdx)) return;
     playClick(soundEnabled);
+    hapticTap(hapticsEnabled);
     setSelectedOption(optionIdx);
 
     const isCorrect = optionIdx === currentQuestion.correctIndex;
@@ -238,6 +250,7 @@ export default function App() {
         setLastSpeedBonus(speedBonus);
         setLastStreakBonus(streakBonus);
         playCorrect(soundEnabled);
+        hapticCorrect(hapticsEnabled);
         setOutcome('correct');
       } else {
         if (currentQuestion.targetPlayer === 'p1') setP1Streak(0);
@@ -246,6 +259,7 @@ export default function App() {
         setLastSpeedBonus(0);
         setLastStreakBonus(0);
         playWrong(soundEnabled);
+        hapticWrong(hapticsEnabled);
         setOutcome('wrong');
       }
       setPersisted(markWordLearned(currentQuestion.id));
@@ -271,6 +285,7 @@ export default function App() {
         return;
       }
       playWinner(soundEnabled, false);
+      hapticWinner(hapticsEnabled);
       setPersisted(recordMatchResult(p1Score, p2Score));
       setPhase('winner');
       return;
@@ -289,12 +304,27 @@ export default function App() {
         <HomeScreen
           onSelectMode={handleSelectMode}
           soundEnabled={soundEnabled}
+          bgmEnabled={bgmEnabled}
+          hapticsEnabled={hapticsEnabled}
           learnedWordIds={persisted.learnedWordIds}
           onToggleSound={() => {
             const next = !soundEnabled;
             setSoundEnabled(next);
             setPersisted(saveSoundPreference(next));
             if (next) playClick(true);
+          }}
+          onToggleBgm={() => {
+            const next = !bgmEnabled;
+            setBgmEnabled(next);
+            setPersisted(saveBgmPreference(next));
+            playPop(soundEnabled);
+          }}
+          onToggleHaptics={() => {
+            const next = !hapticsEnabled;
+            setHapticsEnabled(next);
+            setPersisted(saveHapticsPreference(next));
+            if (next) hapticTap(true);
+            playPop(soundEnabled);
           }}
         />
       )}

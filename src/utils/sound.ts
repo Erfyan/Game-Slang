@@ -237,3 +237,34 @@ export function playWinner(enabled: boolean, isTie = false) {
   playTone(1046.5, 0.14, 'triangle', 0.18, 0.24);
   playTone(1318.5, 0.28, 'triangle', 0.2, 0.35);
 }
+
+function triggerVibrate(enabled: boolean, pattern: number | number[]) {
+  if (!enabled || typeof navigator === 'undefined' || typeof navigator.vibrate !== 'function') {
+    return;
+  }
+  try {
+    navigator.vibrate(pattern);
+  } catch {
+    // Ignore vibration errors on unsupported devices
+  }
+}
+
+export function hapticTap(enabled: boolean) {
+  triggerVibrate(enabled, 14);
+}
+
+export function hapticUrgent(enabled: boolean) {
+  triggerVibrate(enabled, 25);
+}
+
+export function hapticCorrect(enabled: boolean) {
+  triggerVibrate(enabled, [20, 40, 35]);
+}
+
+export function hapticWrong(enabled: boolean) {
+  triggerVibrate(enabled, [60, 40, 60]);
+}
+
+export function hapticWinner(enabled: boolean) {
+  triggerVibrate(enabled, [40, 50, 40, 50, 90]);
+}
