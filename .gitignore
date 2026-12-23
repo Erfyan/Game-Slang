@@ -19,3 +19,14 @@ logs/
 # beside it.
 /.plugins/
 /.opencode-skills/
+
+# Agent / AI configuration and instruction files
+AGENTS.md
+CLAUDE.md
+.agent/
+.agents/
+.gemini/
+.claude/
+.cursor/
+.windsurf/
+.codex/

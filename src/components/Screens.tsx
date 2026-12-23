@@ -792,6 +792,8 @@ export function QuestionScreen({
   p2Avatar,
   p1Score,
   p2Score,
+  p1Streak = 0,
+  p2Streak = 0,
   secondsLeft,
   timerSeconds = 10,
   selectedOption,
@@ -812,6 +814,8 @@ export function QuestionScreen({
   p2Avatar: string;
   p1Score: number;
   p2Score: number;
+  p1Streak?: number;
+  p2Streak?: number;
   secondsLeft: number;
   timerSeconds?: TimerOption;
   selectedOption: number | null;
@@ -852,6 +856,8 @@ export function QuestionScreen({
             p2Avatar={p2Avatar}
             p1Score={p1Score}
             p2Score={p2Score}
+            p1Streak={p1Streak}
+            p2Streak={p2Streak}
             activePlayer={question.targetPlayer}
             mode={mode}
           />
@@ -924,6 +930,11 @@ export function ResultScreen({
   p2Avatar,
   p1Score,
   p2Score,
+  p1Streak = 0,
+  p2Streak = 0,
+  pointsEarned = 100,
+  speedBonus = 0,
+  streakBonus = 0,
   isLastQuestion,
   nextLabel,
   onNext,
@@ -941,6 +952,11 @@ export function ResultScreen({
   p2Avatar: string;
   p1Score: number;
   p2Score: number;
+  p1Streak?: number;
+  p2Streak?: number;
+  pointsEarned?: number;
+  speedBonus?: number;
+  streakBonus?: number;
   isLastQuestion: boolean;
   nextLabel?: string;
   onNext?: () => void;
@@ -949,13 +965,21 @@ export function ResultScreen({
   onCancelExit?: () => void;
   onConfirmExit?: () => void;
 }) {
+  const bonusParts: string[] = [];
+  if (speedBonus > 0) bonusParts.push(`+${speedBonus} Cepat`);
+  if (streakBonus > 0) bonusParts.push(`+${streakBonus} Combo`);
+  const correctSubtitle =
+    bonusParts.length > 0
+      ? `+${pointsEarned} poin (${bonusParts.join(' • ')})`
+      : `Tebakanmu pas banget, +${pointsEarned} poin!`;
+
   const statusConfig: Record<
     AnswerOutcome,
     { title: string; subtitle: string; bg: string; icon: React.ReactNode }
   > = {
     correct: {
       title: 'Mantap!',
-      subtitle: 'Tebakanmu pas banget, +100 poin!',
+      subtitle: correctSubtitle,
       bg: 'bg-[#1E7F4F] text-white',
       icon: <CheckIcon className="h-7 w-7 text-white" />,
     },
@@ -1014,6 +1038,8 @@ export function ResultScreen({
             p2Avatar={p2Avatar}
             p1Score={p1Score}
             p2Score={p2Score}
+            p1Streak={p1Streak}
+            p2Streak={p2Streak}
             activePlayer={question.targetPlayer}
             popPlayer={outcome === 'correct' ? question.targetPlayer : null}
             mode={mode}

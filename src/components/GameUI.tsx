@@ -220,6 +220,8 @@ export function ScoreBoard({
   p2Avatar,
   p1Score,
   p2Score,
+  p1Streak = 0,
+  p2Streak = 0,
   activePlayer,
   popPlayer,
   mode = 'genz-vs-milenial',
@@ -230,6 +232,8 @@ export function ScoreBoard({
   p2Avatar: string;
   p1Score: number;
   p2Score: number;
+  p1Streak?: number;
+  p2Streak?: number;
   activePlayer?: PlayerId;
   popPlayer?: PlayerId | null;
   mode?: GameMode;
@@ -250,7 +254,14 @@ export function ScoreBoard({
         <PlayerAvatar avatarId={p1Avatar} player="p1" size={32} />
         <div className="min-w-0 flex-1">
           <div className="truncate text-xs font-extrabold">{p1Name || 'Anak'}</div>
-          <div className="text-[11px] opacity-85">{p1Role}</div>
+          <div className="flex items-center gap-1 text-[11px] opacity-85">
+            <span>{p1Role}</span>
+            {p1Streak >= 2 && (
+              <span className="rounded-full bg-[#FFE082] px-1.5 py-0 text-[10px] font-extrabold text-[#1F1B2E]">
+                {p1Streak}x
+              </span>
+            )}
+          </div>
         </div>
         <div
           className={[
@@ -274,7 +285,14 @@ export function ScoreBoard({
         <PlayerAvatar avatarId={p2Avatar} player="p2" size={32} />
         <div className="min-w-0 flex-1">
           <div className="truncate text-xs font-extrabold">{p2Name || 'Orang Tua'}</div>
-          <div className="text-[11px] opacity-85">{p2Role}</div>
+          <div className="flex items-center gap-1 text-[11px] opacity-85">
+            <span>{p2Role}</span>
+            {p2Streak >= 2 && (
+              <span className="rounded-full bg-[#1F1B2E] px-1.5 py-0 text-[10px] font-extrabold text-[#FFE082]">
+                {p2Streak}x
+              </span>
+            )}
+          </div>
         </div>
         <div
           className={[

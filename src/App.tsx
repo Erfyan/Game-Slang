@@ -59,6 +59,11 @@ export default function App() {
   const [questionIndex, setQuestionIndex] = useState(0);
   const [p1Score, setP1Score] = useState(0);
   const [p2Score, setP2Score] = useState(0);
+  const [p1Streak, setP1Streak] = useState(0);
+  const [p2Streak, setP2Streak] = useState(0);
+  const [lastPointsEarned, setLastPointsEarned] = useState(100);
+  const [lastSpeedBonus, setLastSpeedBonus] = useState(0);
+  const [lastStreakBonus, setLastStreakBonus] = useState(0);
   const [secondsLeft, setSecondsLeft] = useState<number>(() => loadPersistedState().timerSeconds);
   const [selectedOption, setSelectedOption] = useState<number | null>(null);
   const [outcome, setOutcome] = useState<AnswerOutcome>('correct');
@@ -93,6 +98,11 @@ export default function App() {
 
     if (secondsLeft <= 0) {
       playTimeout(soundEnabled);
+      if (currentQuestion.targetPlayer === 'p1') setP1Streak(0);
+      else setP2Streak(0);
+      setLastPointsEarned(0);
+      setLastSpeedBonus(0);
+      setLastStreakBonus(0);
       setPersisted(markWordLearned(currentQuestion.id));
       setOutcome('timeout');
       setPhase('result');
@@ -118,6 +128,11 @@ export default function App() {
     setQuestionIndex(0);
     setP1Score(0);
     setP2Score(0);
+    setP1Streak(0);
+    setP2Streak(0);
+    setLastPointsEarned(0);
+    setLastSpeedBonus(0);
+    setLastStreakBonus(0);
     setSecondsLeft(timerSeconds);
     setSelectedOption(null);
     setShowExitDialog(false);
@@ -137,6 +152,11 @@ export default function App() {
     setQuestionIndex(0);
     setP1Score(0);
     setP2Score(0);
+    setP1Streak(0);
+    setP2Streak(0);
+    setLastPointsEarned(0);
+    setLastSpeedBonus(0);
+    setLastStreakBonus(0);
     setSecondsLeft(timerSeconds);
     setSelectedOption(null);
     setShowExitDialog(false);
@@ -161,16 +181,41 @@ export default function App() {
     setSelectedOption(optionIdx);
 
     const isCorrect = optionIdx === currentQuestion.correctIndex;
+    const capturedSeconds = secondsLeft;
+
     window.setTimeout(() => {
       if (isCorrect) {
-        if (currentQuestion.targetPlayer === 'p1') {
-          setP1Score((s) => s + 100);
+        const isP1 = currentQuestion.targetPlayer === 'p1';
+        const nextStreak = (isP1 ? p1Streak : p2Streak) + 1;
+        const speedBonus =
+          timerSeconds > 0
+            ? capturedSeconds >= Math.ceil(timerSeconds * 0.7)
+              ? 30
+              : capturedSeconds >= Math.ceil(timerSeconds * 0.4)
+                ? 15
+                : 0
+            : 0;
+        const streakBonus = nextStreak >= 2 ? Math.min(50, (nextStreak - 1) * 25) : 0;
+        const earned = 100 + speedBonus + streakBonus;
+
+        if (isP1) {
+          setP1Streak(nextStreak);
+          setP1Score((s) => s + earned);
         } else {
-          setP2Score((s) => s + 100);
+          setP2Streak(nextStreak);
+          setP2Score((s) => s + earned);
         }
+        setLastPointsEarned(earned);
+        setLastSpeedBonus(speedBonus);
+        setLastStreakBonus(streakBonus);
         playCorrect(soundEnabled);
         setOutcome('correct');
       } else {
+        if (currentQuestion.targetPlayer === 'p1') setP1Streak(0);
+        else setP2Streak(0);
+        setLastPointsEarned(0);
+        setLastSpeedBonus(0);
+        setLastStreakBonus(0);
         playWrong(soundEnabled);
         setOutcome('wrong');
       }
@@ -298,6 +343,8 @@ export default function App() {
           p2Avatar={p2Avatar}
           p1Score={p1Score}
           p2Score={p2Score}
+          p1Streak={p1Streak}
+          p2Streak={p2Streak}
           secondsLeft={secondsLeft}
           timerSeconds={timerSeconds}
           selectedOption={selectedOption}
@@ -326,6 +373,11 @@ export default function App() {
           p2Avatar={p2Avatar}
           p1Score={p1Score}
           p2Score={p2Score}
+          p1Streak={p1Streak}
+          p2Streak={p2Streak}
+          pointsEarned={lastPointsEarned}
+          speedBonus={lastSpeedBonus}
+          streakBonus={lastStreakBonus}
           isLastQuestion={questionIndex + 1 >= activeQuestions.length && p1Score !== p2Score}
           nextLabel={
             questionIndex + 1 >= activeQuestions.length
