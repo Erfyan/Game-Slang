@@ -1,5 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { buildShuffledMatchQuestions, GameMode, SlangQuestion } from './data/slangData';
+import {
+  buildShuffledMatchQuestions,
+  DifficultyLevel,
+  drawTiebreakerPair,
+  GameMode,
+  SlangQuestion,
+} from './data/slangData';
 import {
   initAudioLifecycle,
   playClick,
@@ -18,6 +24,7 @@ import {
   loadPersistedState,
   markWordLearned,
   recordMatchResult,
+  saveDifficultyPreference,
   saveProfileForMode,
   saveSoundPreference,
   saveTimerPreference,
@@ -43,6 +50,7 @@ export default function App() {
   const soundEnabledRef = useRef(soundEnabled);
   soundEnabledRef.current = soundEnabled;
   const [timerSeconds, setTimerSeconds] = useState<TimerOption>(() => loadPersistedState().timerSeconds);
+  const [difficulty, setDifficulty] = useState<DifficultyLevel>(() => loadPersistedState().difficulty);
   const [phase, setPhase] = useState<GamePhase>('home');
   const [p1Name, setP1Name] = useState(() => getProfileForMode(loadPersistedState(), 'genz-vs-milenial').p1Name);
   const [p2Name, setP2Name] = useState(() => getProfileForMode(loadPersistedState(), 'genz-vs-milenial').p2Name);
@@ -56,10 +64,11 @@ export default function App() {
   const [outcome, setOutcome] = useState<AnswerOutcome>('correct');
   const [showExitDialog, setShowExitDialog] = useState(false);
   const [activeQuestions, setActiveQuestions] = useState<SlangQuestion[]>(() =>
-    buildShuffledMatchQuestions('genz-vs-milenial'),
+    buildShuffledMatchQuestions('genz-vs-milenial', loadPersistedState().difficulty),
   );
 
   const currentQuestion = activeQuestions[questionIndex];
+  const isTiebreaker = questionIndex >= 10;
 
   // Unlock Web Audio on first user gesture and sync retro BGM with soundEnabled
   useEffect(() => {
@@ -124,7 +133,7 @@ export default function App() {
         p2Avatar,
       }),
     );
-    setActiveQuestions(buildShuffledMatchQuestions(gameMode));
+    setActiveQuestions(buildShuffledMatchQuestions(gameMode, difficulty));
     setQuestionIndex(0);
     setP1Score(0);
     setP2Score(0);
@@ -137,7 +146,7 @@ export default function App() {
   const handleSelectMode = (mode: GameMode) => {
     playClick(soundEnabled);
     setGameMode(mode);
-    setActiveQuestions(buildShuffledMatchQuestions(mode));
+    setActiveQuestions(buildShuffledMatchQuestions(mode, difficulty));
     const profile = getProfileForMode(persisted, mode);
     setP1Name(profile.p1Name);
     setP2Name(profile.p2Name);
@@ -172,7 +181,21 @@ export default function App() {
 
   const handleNextAfterResult = () => {
     if (questionIndex + 1 >= activeQuestions.length) {
-      playWinner(soundEnabled, p1Score === p2Score);
+      if (p1Score === p2Score) {
+        playClick(soundEnabled);
+        const tiePair = drawTiebreakerPair(
+          gameMode,
+          difficulty,
+          activeQuestions.map((q) => q.id),
+        );
+        setActiveQuestions((prev) => [...prev, ...tiePair]);
+        setQuestionIndex((prev) => prev + 1);
+        setSecondsLeft(timerSeconds);
+        setSelectedOption(null);
+        setPhase('pass');
+        return;
+      }
+      playWinner(soundEnabled, false);
       setPersisted(recordMatchResult(p1Score, p2Score));
       setPhase('winner');
       return;
@@ -208,6 +231,7 @@ export default function App() {
           p1Avatar={p1Avatar}
           p2Avatar={p2Avatar}
           timerSeconds={timerSeconds}
+          difficulty={difficulty}
           onChangeP1Name={setP1Name}
           onChangeP2Name={setP2Name}
           onSelectP1Avatar={(id) => {
@@ -224,6 +248,11 @@ export default function App() {
             setSecondsLeft(sec);
             setPersisted(saveTimerPreference(sec));
           }}
+          onSelectDifficulty={(diff) => {
+            playPop(soundEnabled);
+            setDifficulty(diff);
+            setPersisted(saveDifficultyPreference(diff));
+          }}
           onBack={resetToHome}
           onNext={startFreshMatch}
         />
@@ -236,6 +265,7 @@ export default function App() {
           playerName={currentQuestion.targetPlayer === 'p1' ? p1Name : p2Name}
           avatarId={currentQuestion.targetPlayer === 'p1' ? p1Avatar : p2Avatar}
           questionNumber={questionIndex + 1}
+          isTiebreaker={isTiebreaker}
           onReady={() => {
             playTurnReady(soundEnabled);
             setSecondsLeft(timerSeconds);
@@ -261,6 +291,7 @@ export default function App() {
           question={currentQuestion}
           questionIndex={questionIndex}
           totalQuestions={activeQuestions.length}
+          isTiebreaker={isTiebreaker}
           p1Name={p1Name}
           p2Name={p2Name}
           p1Avatar={p1Avatar}
@@ -295,7 +326,14 @@ export default function App() {
           p2Avatar={p2Avatar}
           p1Score={p1Score}
           p2Score={p2Score}
-          isLastQuestion={questionIndex + 1 >= activeQuestions.length}
+          isLastQuestion={questionIndex + 1 >= activeQuestions.length && p1Score !== p2Score}
+          nextLabel={
+            questionIndex + 1 >= activeQuestions.length
+              ? p1Score === p2Score
+                ? 'Babak Penentu!'
+                : 'Lihat Pemenang'
+              : 'Lanjut'
+          }
           onNext={handleNextAfterResult}
           onRequestExit={() => {
             playClick(soundEnabled);
@@ -313,6 +351,7 @@ export default function App() {
       {phase === 'winner' && (
         <WinnerScreen
           mode={gameMode}
+          difficulty={difficulty}
           p1Name={p1Name}
           p2Name={p2Name}
           p1Avatar={p1Avatar}
@@ -320,6 +359,7 @@ export default function App() {
           p1Score={p1Score}
           p2Score={p2Score}
           highScore={persisted.highScore}
+          wonByTiebreaker={activeQuestions.length > 10}
           onPlayAgain={startFreshMatch}
           onHome={resetToHome}
         />

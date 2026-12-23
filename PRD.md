@@ -174,3 +174,8 @@ Mengusung gaya **Retro 90-an (kaset & stiker) × Modern membulat** dengan garis 
 ### Fase 6: Pencarian & Status Kata Dipelajari di Kamus Slang *(Selesai)*
 - **Pencarian Kamus (`HomeScreen`):** Menambahkan kolom pencarian kata slang atau artinya yang bekerja bersama filter era (`Semua`, `90-an`, `Kekinian`) serta tampilan kosong saat kata tidak ditemukan.
 - **Lencana Dipelajari:** Menampilkan badge hijau `Dipelajari` pada setiap kata di *Kamus Slang* yang sudah pernah dijawab/dilihat oleh pemain.
+
+### Fase 7: Share Foto Skor, Mode Kesulitan Sulit & Babak Penentu *(Selesai)*
+- **Share Foto Skor (`src/utils/shareScoreImage.ts`, `WinnerScreen`):** Merender kartu skor retro PNG (`1080×1350`) via Canvas 2D dan membagikannya langsung lewat Web Share API (`navigator.share({ files })`) di HP, dengan fallback unduh PNG otomatis + salin ringkasan teks.
+- **Tingkat Kesulitan `Normal` / `Sulit` (`SetupNamesScreen`, `slangData.ts`, `storage.ts`):** Pada mode `Sulit`, 3 opsi pengecoh diambil dari arti slang asli kata lain di era yang sama sehingga keempat pilihan terdengar meyakinkan dan lebih menantang.
+- **Babak Penentu / Tiebreaker (`App.tsx`, `slangData.ts`, `PassPhoneScreen`, `QuestionIndicator`):** Jika skor P1 dan P2 masih sama kuat setelah soal ke-10 (atau setelah pasangan penentu), permainan otomatis berlanjut ke *Babak Penentu* (2 soal bergantian P1 & P2) hingga muncul satu pemenang yang jelas.

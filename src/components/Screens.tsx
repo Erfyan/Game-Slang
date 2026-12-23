@@ -3,6 +3,7 @@ import { playClick, playPop } from '../utils/sound';
 import { TimerOption } from '../utils/storage';
 import {
   ANAK_MUDA_QUESTIONS,
+  DifficultyLevel,
   GameMode,
   P1_AVATARS,
   P2_AVATARS,
@@ -11,6 +12,7 @@ import {
   SlangQuestion,
   YOUTH_AVATARS,
 } from '../data/slangData';
+import { shareScorePhoto } from '../utils/shareScoreImage';
 import {
   BookIcon,
   CassetteIcon,
@@ -444,11 +446,13 @@ export function SetupNamesScreen({
   p1Avatar,
   p2Avatar,
   timerSeconds = 10,
+  difficulty = 'normal',
   onChangeP1Name,
   onChangeP2Name,
   onSelectP1Avatar,
   onSelectP2Avatar,
   onSelectTimer,
+  onSelectDifficulty,
   onBack,
   onNext,
 }: {
@@ -458,11 +462,13 @@ export function SetupNamesScreen({
   p1Avatar: string;
   p2Avatar: string;
   timerSeconds?: TimerOption;
+  difficulty?: DifficultyLevel;
   onChangeP1Name?: (val: string) => void;
   onChangeP2Name?: (val: string) => void;
   onSelectP1Avatar?: (id: string) => void;
   onSelectP2Avatar?: (id: string) => void;
   onSelectTimer?: (sec: TimerOption) => void;
+  onSelectDifficulty?: (diff: DifficultyLevel) => void;
   onBack?: () => void;
   onNext?: () => void;
 }) {
@@ -595,7 +601,41 @@ export function SetupNamesScreen({
           </div>
         </div>
 
-        <div className="space-y-3 pt-3">
+        <div className="space-y-2.5 pt-3">
+          <div className="flex items-center justify-between gap-2 rounded-2xl border-2 border-[#1F1B2E] bg-white px-3 py-2">
+            <span className="font-display text-xs font-bold text-[#4A4358] uppercase">
+              Kesulitan
+            </span>
+            <div className="flex gap-1.5">
+              {(
+                [
+                  { value: 'normal', label: 'Normal' },
+                  { value: 'hard', label: 'Sulit' },
+                ] as const
+              ).map((opt) => {
+                const active = difficulty === opt.value;
+                return (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    onClick={() => onSelectDifficulty?.(opt.value)}
+                    aria-pressed={active}
+                    className={[
+                      'font-display min-h-[36px] cursor-pointer rounded-xl border-2 border-[#1F1B2E] px-3 text-xs font-bold transition-all',
+                      active
+                        ? opt.value === 'hard'
+                          ? 'bg-[#C0362C] text-white shadow-[0_2px_0_#1F1B2E]'
+                          : 'bg-[#FFE082] text-[#1F1B2E] shadow-[0_2px_0_#1F1B2E]'
+                        : 'bg-[#FFF6E5] text-[#4A4358] hover:bg-[#FFECC8]',
+                    ].join(' ')}
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
           <div className="flex items-center justify-between gap-2 rounded-2xl border-2 border-[#1F1B2E] bg-white px-3 py-2">
             <span className="font-display text-xs font-bold text-[#4A4358] uppercase">
               Timer
@@ -647,6 +687,7 @@ export function PassPhoneScreen({
   playerName,
   avatarId,
   questionNumber,
+  isTiebreaker = false,
   onReady,
   onRequestExit,
   showExitDialog = false,
@@ -658,6 +699,7 @@ export function PassPhoneScreen({
   playerName: string;
   avatarId: string;
   questionNumber: number;
+  isTiebreaker?: boolean;
   onReady?: () => void;
   onRequestExit?: () => void;
   showExitDialog?: boolean;
@@ -672,6 +714,7 @@ export function PassPhoneScreen({
     : isP1
       ? 'Anak menebak slang 90-an'
       : 'Orang Tua menebak slang Gen Z';
+  const tieRound = Math.floor((questionNumber - 11) / 2) + 1;
 
   return (
     <PhoneFrame bgClass={bgClass}>
@@ -681,10 +724,16 @@ export function PassPhoneScreen({
           <span
             className={[
               'font-display rounded-full border-2 border-[#1F1B2E] px-4 py-1.5 text-sm font-bold',
-              isP1 ? 'bg-white text-[#1F1B2E]' : 'bg-[#1F1B2E] text-white',
+              isTiebreaker
+                ? 'bg-[#C0362C] text-white'
+                : isP1
+                  ? 'bg-white text-[#1F1B2E]'
+                  : 'bg-[#1F1B2E] text-white',
             ].join(' ')}
           >
-            Serahkan HP • Soal {questionNumber}/10
+            {isTiebreaker
+              ? `Babak Penentu #${tieRound} • Skor Seri!`
+              : `Serahkan HP • Soal ${questionNumber}/10`}
           </span>
           <button
             type="button"
@@ -736,6 +785,7 @@ export function QuestionScreen({
   question,
   questionIndex,
   totalQuestions = 10,
+  isTiebreaker = false,
   p1Name,
   p2Name,
   p1Avatar,
@@ -755,6 +805,7 @@ export function QuestionScreen({
   question: SlangQuestion;
   questionIndex: number;
   totalQuestions?: number;
+  isTiebreaker?: boolean;
   p1Name: string;
   p2Name: string;
   p1Avatar: string;
@@ -779,7 +830,11 @@ export function QuestionScreen({
         {/* Top bar: Indikator soal + tombol keluar kecil (min 48x48 touch target) */}
         <div className="space-y-3">
           <div className="flex items-center justify-between">
-            <QuestionIndicator currentIndex={questionIndex} total={totalQuestions} />
+            <QuestionIndicator
+              currentIndex={questionIndex}
+              total={totalQuestions}
+              isTiebreaker={isTiebreaker}
+            />
             <button
               type="button"
               onClick={onRequestExit}
@@ -870,6 +925,7 @@ export function ResultScreen({
   p1Score,
   p2Score,
   isLastQuestion,
+  nextLabel,
   onNext,
   onRequestExit,
   showExitDialog = false,
@@ -886,6 +942,7 @@ export function ResultScreen({
   p1Score: number;
   p2Score: number;
   isLastQuestion: boolean;
+  nextLabel?: string;
   onNext?: () => void;
   onRequestExit?: () => void;
   showExitDialog?: boolean;
@@ -1004,7 +1061,7 @@ export function ResultScreen({
 
         <div className="pt-3">
           <PrimaryButton variant="p1" onClick={onNext}>
-            {isLastQuestion ? 'Lihat Pemenang' : 'Lanjut'}
+            {nextLabel ?? (isLastQuestion ? 'Lihat Pemenang' : 'Lanjut')}
           </PrimaryButton>
         </div>
       </div>
@@ -1020,6 +1077,7 @@ export function ResultScreen({
  */
 export function WinnerScreen({
   mode = 'genz-vs-milenial',
+  difficulty = 'normal',
   p1Name,
   p2Name,
   p1Avatar,
@@ -1027,10 +1085,12 @@ export function WinnerScreen({
   p1Score,
   p2Score,
   highScore = 0,
+  wonByTiebreaker = false,
   onPlayAgain,
   onHome,
 }: {
   mode?: GameMode;
+  difficulty?: DifficultyLevel;
   p1Name: string;
   p2Name: string;
   p1Avatar: string;
@@ -1038,10 +1098,11 @@ export function WinnerScreen({
   p1Score: number;
   p2Score: number;
   highScore?: number;
+  wonByTiebreaker?: boolean;
   onPlayAgain?: () => void;
   onHome?: () => void;
 }) {
-  const [copied, setCopied] = useState(false);
+  const [shareStatus, setShareStatus] = useState<'idle' | 'sharing' | 'shared' | 'downloaded'>('idle');
   const isTie = p1Score === p2Score;
   const winner: PlayerId | null = isTie ? null : p1Score > p2Score ? 'p1' : 'p2';
   const winnerName = winner === 'p1' ? p1Name : p2Name;
@@ -1050,33 +1111,23 @@ export function WinnerScreen({
   const p2Role = isYouthMode ? 'Pemain 2' : 'Orang Tua (P2)';
 
   const handleShare = async () => {
-    const modeLabel = isYouthMode ? 'Anak Muda Versus' : 'Gen Z vs Milenial';
-    const resultLine = isTie
-      ? 'Hasil: Seri! Kompak Banget!'
-      : `Pemenang: ${winnerName}!`;
-    const summaryText = [
-      `Kamus Dua Generasi (${modeLabel})`,
-      `${p1Name}: ${p1Score} poin`,
-      `${p2Name}: ${p2Score} poin`,
-      resultLine,
-      '"Beda zaman, tetap nyambung"',
-    ].join('\n');
-
-    try {
-      if (typeof navigator !== 'undefined' && navigator.share) {
-        await navigator.share({
-          title: 'Hasil Kamus Dua Generasi',
-          text: summaryText,
-        });
-        return;
-      }
-      if (typeof navigator !== 'undefined' && navigator.clipboard) {
-        await navigator.clipboard.writeText(summaryText);
-        setCopied(true);
-        window.setTimeout(() => setCopied(false), 2000);
-      }
-    } catch {
-      // User cancelled share or clipboard unavailable
+    if (shareStatus === 'sharing') return;
+    setShareStatus('sharing');
+    const result = await shareScorePhoto({
+      mode,
+      difficulty,
+      p1Name,
+      p2Name,
+      p1Score,
+      p2Score,
+      highScore,
+      wonByTiebreaker,
+    });
+    if (result === 'shared' || result === 'downloaded') {
+      setShareStatus(result);
+      window.setTimeout(() => setShareStatus('idle'), 2400);
+    } else {
+      setShareStatus('idle');
     }
   };
 
@@ -1097,6 +1148,11 @@ export function WinnerScreen({
             <span className="font-display inline-block rounded-full border-2 border-[#1F1B2E] bg-white px-4 py-1 text-xs font-bold uppercase tracking-wider text-[#1F1B2E]">
               {isTie ? 'Skor Sama Kuat!' : 'Pemenang Hari Ini'}
             </span>
+            {wonByTiebreaker && (
+              <span className="font-display inline-block rounded-full border-2 border-[#1F1B2E] bg-[#C0362C] px-3 py-1 text-xs font-bold text-white">
+                Menang Babak Penentu!
+              </span>
+            )}
             {highScore > 0 && (
               <span className="font-display inline-block rounded-full border-2 border-[#1F1B2E] bg-[#FFE082] px-3 py-1 text-xs font-bold text-[#1F1B2E]">
                 Rekor: {highScore}
@@ -1159,7 +1215,13 @@ export function WinnerScreen({
           </PrimaryButton>
           <div className="grid grid-cols-2 gap-2.5">
             <PrimaryButton variant="p2" className="px-3 text-[15px]" onClick={handleShare}>
-              {copied ? 'Tersalin!' : 'Bagikan Hasil'}
+              {shareStatus === 'sharing'
+                ? 'Menyiapkan...'
+                : shareStatus === 'shared'
+                  ? 'Foto Dibagikan!'
+                  : shareStatus === 'downloaded'
+                    ? 'Foto Diunduh!'
+                    : 'Bagikan Foto'}
             </PrimaryButton>
             <PrimaryButton variant="cream" className="px-3 text-[15px]" onClick={onHome}>
               Ke Menu

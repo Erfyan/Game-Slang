@@ -1,5 +1,6 @@
 export type PlayerId = 'p1' | 'p2';
 export type GameMode = 'genz-vs-milenial' | 'anak-muda-versus';
+export type DifficultyLevel = 'normal' | 'hard';
 
 export interface SlangQuestion {
   id: number;
@@ -1762,12 +1763,49 @@ function shuffleArray<T>(items: readonly T[]): T[] {
   return copy;
 }
 
-function shuffleQuestionOptions(q: SlangQuestion, targetPlayer: PlayerId): SlangQuestion {
-  const indexed = q.options.map((text, idx) => ({
-    text,
-    isCorrect: idx === q.correctIndex,
-  }));
-  const shuffled = shuffleArray(indexed);
+function prepareQuestion(
+  q: SlangQuestion,
+  targetPlayer: PlayerId,
+  difficulty: DifficultyLevel,
+  distractorPool: readonly SlangQuestion[],
+): SlangQuestion {
+  const correctText = q.options[q.correctIndex];
+  let rawOptions: { text: string; isCorrect: boolean }[];
+
+  if (difficulty === 'hard') {
+    const candidateMeanings = shuffleArray(
+      distractorPool
+        .filter((other) => other.id !== q.id)
+        .map((other) => other.options[other.correctIndex])
+        .filter((text) => text !== correctText),
+    );
+    const uniqueDistractors: string[] = [];
+    for (const text of candidateMeanings) {
+      if (!uniqueDistractors.includes(text)) {
+        uniqueDistractors.push(text);
+        if (uniqueDistractors.length === 3) break;
+      }
+    }
+
+    if (uniqueDistractors.length === 3) {
+      rawOptions = [
+        { text: correctText, isCorrect: true },
+        ...uniqueDistractors.map((text) => ({ text, isCorrect: false })),
+      ];
+    } else {
+      rawOptions = q.options.map((text, idx) => ({
+        text,
+        isCorrect: idx === q.correctIndex,
+      }));
+    }
+  } else {
+    rawOptions = q.options.map((text, idx) => ({
+      text,
+      isCorrect: idx === q.correctIndex,
+    }));
+  }
+
+  const shuffled = shuffleArray(rawOptions);
   return {
     ...q,
     targetPlayer,
@@ -1785,21 +1823,63 @@ function shuffleQuestionOptions(q: SlangQuestion, targetPlayer: PlayerId): Slang
  * Builds a freshly shuffled 10-question match list while preserving alternating P1/P2 turns
  * and era assignments (90s for P1, Gen Z for P2 in genz-vs-milenial).
  */
-export function buildShuffledMatchQuestions(mode: GameMode): SlangQuestion[] {
+export function buildShuffledMatchQuestions(
+  mode: GameMode,
+  difficulty: DifficultyLevel = 'normal',
+): SlangQuestion[] {
   if (mode === 'anak-muda-versus') {
     return shuffleArray(ANAK_MUDA_QUESTIONS)
       .slice(0, 10)
-      .map((q, idx) => shuffleQuestionOptions(q, idx % 2 === 0 ? 'p1' : 'p2'));
+      .map((q, idx) =>
+        prepareQuestion(q, idx % 2 === 0 ? 'p1' : 'p2', difficulty, ANAK_MUDA_QUESTIONS),
+      );
   }
 
-  const p1Pool = shuffleArray(SLANG_QUESTIONS.filter((q) => q.targetPlayer === 'p1')).slice(0, 5);
-  const p2Pool = shuffleArray(SLANG_QUESTIONS.filter((q) => q.targetPlayer === 'p2')).slice(0, 5);
+  const p1All = SLANG_QUESTIONS.filter((q) => q.targetPlayer === 'p1');
+  const p2All = SLANG_QUESTIONS.filter((q) => q.targetPlayer === 'p2');
+  const p1Pool = shuffleArray(p1All).slice(0, 5);
+  const p2Pool = shuffleArray(p2All).slice(0, 5);
   const result: SlangQuestion[] = [];
 
   for (let i = 0; i < 5; i++) {
-    if (p1Pool[i]) result.push(shuffleQuestionOptions(p1Pool[i], 'p1'));
-    if (p2Pool[i]) result.push(shuffleQuestionOptions(p2Pool[i], 'p2'));
+    if (p1Pool[i]) result.push(prepareQuestion(p1Pool[i], 'p1', difficulty, p1All));
+    if (p2Pool[i]) result.push(prepareQuestion(p2Pool[i], 'p2', difficulty, p2All));
   }
 
   return result;
+}
+
+/**
+ * Draws a 2-question Sudden Death pair (1 for P1, 1 for P2) avoiding already-used question IDs
+ * whenever possible, so tied matches always resolve with a clear winner.
+ */
+export function drawTiebreakerPair(
+  mode: GameMode,
+  difficulty: DifficultyLevel,
+  usedIds: readonly number[],
+): [SlangQuestion, SlangQuestion] {
+  const usedSet = new Set(usedIds);
+
+  if (mode === 'anak-muda-versus') {
+    const unused = ANAK_MUDA_QUESTIONS.filter((q) => !usedSet.has(q.id));
+    const pool = unused.length >= 2 ? unused : ANAK_MUDA_QUESTIONS;
+    const [q1, q2] = shuffleArray(pool).slice(0, 2);
+    return [
+      prepareQuestion(q1, 'p1', difficulty, ANAK_MUDA_QUESTIONS),
+      prepareQuestion(q2, 'p2', difficulty, ANAK_MUDA_QUESTIONS),
+    ];
+  }
+
+  const p1All = SLANG_QUESTIONS.filter((q) => q.targetPlayer === 'p1');
+  const p2All = SLANG_QUESTIONS.filter((q) => q.targetPlayer === 'p2');
+  const p1Unused = p1All.filter((q) => !usedSet.has(q.id));
+  const p2Unused = p2All.filter((q) => !usedSet.has(q.id));
+
+  const q1 = shuffleArray(p1Unused.length > 0 ? p1Unused : p1All)[0];
+  const q2 = shuffleArray(p2Unused.length > 0 ? p2Unused : p2All)[0];
+
+  return [
+    prepareQuestion(q1, 'p1', difficulty, p1All),
+    prepareQuestion(q2, 'p2', difficulty, p2All),
+  ];
 }

@@ -1,4 +1,4 @@
-import { GameMode } from '../data/slangData';
+import { DifficultyLevel, GameMode } from '../data/slangData';
 
 const STORAGE_KEY = 'kamus-dua-generasi:v1';
 
@@ -14,6 +14,7 @@ export type TimerOption = 10 | 15 | 0;
 export interface PersistedState {
   soundEnabled: boolean;
   timerSeconds: TimerOption;
+  difficulty: DifficultyLevel;
   profiles: Partial<Record<GameMode, PlayerProfile>>;
   highScore: number;
   totalMatches: number;
@@ -38,6 +39,7 @@ const DEFAULT_PROFILES: Record<GameMode, PlayerProfile> = {
 const DEFAULT_STATE: PersistedState = {
   soundEnabled: true,
   timerSeconds: 10,
+  difficulty: 'normal',
   profiles: {},
   highScore: 0,
   totalMatches: 0,
@@ -54,9 +56,14 @@ export function loadPersistedState(): PersistedState {
       parsed.timerSeconds === 10 || parsed.timerSeconds === 15 || parsed.timerSeconds === 0
         ? parsed.timerSeconds
         : 10;
+    const difficulty: DifficultyLevel =
+      parsed.difficulty === 'hard' || parsed.difficulty === 'normal'
+        ? parsed.difficulty
+        : 'normal';
     return {
       soundEnabled: typeof parsed.soundEnabled === 'boolean' ? parsed.soundEnabled : true,
       timerSeconds,
+      difficulty,
       profiles: parsed.profiles && typeof parsed.profiles === 'object' ? parsed.profiles : {},
       highScore: typeof parsed.highScore === 'number' ? parsed.highScore : 0,
       totalMatches: typeof parsed.totalMatches === 'number' ? parsed.totalMatches : 0,
@@ -90,6 +97,12 @@ export function saveSoundPreference(soundEnabled: boolean): PersistedState {
 
 export function saveTimerPreference(timerSeconds: TimerOption): PersistedState {
   const next = { ...loadPersistedState(), timerSeconds };
+  savePersistedState(next);
+  return next;
+}
+
+export function saveDifficultyPreference(difficulty: DifficultyLevel): PersistedState {
+  const next = { ...loadPersistedState(), difficulty };
   savePersistedState(next);
   return next;
 }

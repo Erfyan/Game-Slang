@@ -296,10 +296,32 @@ export function ScoreBoard({
 export function QuestionIndicator({
   currentIndex,
   total = 10,
+  isTiebreaker = false,
 }: {
   currentIndex: number;
   total?: number;
+  isTiebreaker?: boolean;
 }) {
+  if (isTiebreaker) {
+    const tieRound = Math.floor((currentIndex - 10) / 2) + 1;
+    const isP1 = currentIndex % 2 === 0;
+    return (
+      <div className="flex items-center gap-2">
+        <span className="font-display rounded-full border-2 border-[#1F1B2E] bg-[#C0362C] px-3 py-1 text-xs font-bold text-white">
+          Babak Penentu #{tieRound}
+        </span>
+        <span
+          className={[
+            'font-display rounded-full border-2 border-[#1F1B2E] px-2.5 py-0.5 text-[11px] font-bold',
+            isP1 ? 'bg-[#6C3BD1] text-white' : 'bg-[#F28C28] text-[#1F1B2E]',
+          ].join(' ')}
+        >
+          {isP1 ? 'P1' : 'P2'}
+        </span>
+      </div>
+    );
+  }
+
   return (
     <div className="flex items-center gap-2">
       <span className="font-display rounded-full border-2 border-[#1F1B2E] bg-[#FFE082] px-3 py-1 text-xs font-bold text-[#1F1B2E]">
