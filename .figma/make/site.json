@@ -1,0 +1,10 @@
+{
+  "description": "A family word-guessing game where kids and parents take turns on one phone, with kids guessing old slang and parents guessing modern slang, designed to spark laughter and conversation across generations.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}
